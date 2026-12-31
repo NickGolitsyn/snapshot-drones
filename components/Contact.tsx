@@ -13,7 +13,7 @@ import {
 } from "@/components/ui/form";
 import { Input } from "@/components/ui/input";
 import { zodResolver } from "@hookform/resolvers/zod";
-import { useForm } from "react-hook-form";
+import { useForm, useWatch } from "react-hook-form";
 import { Textarea } from "./ui/textarea";
 import React from "react";
 import {
@@ -45,12 +45,9 @@ import {
 interface PricingPackage {
   id: number;
   name: string;
-  fromPrice: string;
   idealFor: string;
   features: string[];
   highlighted?: boolean;
-  offerPrice?: string;
-  offerLabel?: string;
 }
 
 interface ContactProps {
@@ -107,7 +104,7 @@ export function Contact({
     },
   });
 
-  const watchedService = form.watch("service");
+  const watchedService = useWatch({ control: form.control, name: "service" });
   const packageOptions = watchedService
     ? servicePricing[watchedService]?.packages ?? []
     : [];
@@ -347,10 +344,7 @@ export function Contact({
                   <SelectContent className="bg-neutral-200 border-neutral-300">
                     {packageOptions.map((pkg) => (
                       <SelectItem key={pkg.id} value={pkg.name}>
-                        {pkg.name} — from {pkg.offerPrice ?? pkg.fromPrice}
-                        {pkg.offerPrice && (
-                          <span className="ml-1 text-neutral-400 line-through">{pkg.fromPrice}</span>
-                        )}
+                        {pkg.name}
                       </SelectItem>
                     ))}
                   </SelectContent>

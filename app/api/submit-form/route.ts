@@ -1,3 +1,4 @@
+import { enquirySchema, projectRows, type EnquiryData } from "@/lib/enquiry";
 import siteContact from "@/data/site-contact.json";
 import { renderEmailHtml, type EmailRow } from "@/lib/email-template";
 import { Resend } from "resend";
@@ -19,24 +20,7 @@ const contactSchema = honeypotSchema.extend({
   message: z.string().optional(),
 });
 
-const quoteSchema = honeypotSchema.extend({
-  type: z.literal("quote"),
-  subject: z.string().min(1),
-  name: z.string().min(2),
-  email: z.string().email(),
-  phone: z.string().trim().min(1),
-  postcode: z.string().trim().min(1),
-  message: z.string().optional(),
-  quote_service: z.string().min(1),
-  quote_size: z.string().min(1),
-  quote_deliverables: z.string().min(1),
-  quote_drone: z.string().min(1),
-  quote_editing: z.string().min(1),
-  quote_turnaround: z.string().min(1),
-  quote_estimated_total: z.string().min(1),
-});
-
-const formSchema = z.discriminatedUnion("type", [contactSchema, quoteSchema]);
+const formSchema = z.union([contactSchema, enquirySchema]);
 
 function formatDate(value: string | Date): string {
   const date = value instanceof Date ? value : new Date(value);
@@ -85,45 +69,23 @@ function buildContactEmail(data: z.infer<typeof contactSchema>) {
   };
 }
 
-function buildQuoteEmail(data: z.infer<typeof quoteSchema>) {
+function buildQuoteEmail(data: EnquiryData) {
   const rows: EmailRow[] = [
-    { label: "Service", value: data.quote_service },
-    { label: "Property size", value: data.quote_size },
-    { label: "Deliverables", value: data.quote_deliverables },
-    { label: "Drone", value: data.quote_drone },
-    { label: "Editing", value: data.quote_editing },
-    { label: "Turnaround", value: data.quote_turnaround },
-    { label: "Estimated total", value: data.quote_estimated_total },
+    ...projectRows(data),
     { label: "Name", value: data.name },
-    { label: "Email", value: data.email, href: `mailto:${data.email}` },
-    { label: "Phone", value: data.phone, href: `tel:${data.phone}` },
-    { label: "Postcode", value: data.postcode },
+    { label: "Preferred reply", value: data.method },
+    { label: "Email", value: data.email, href: "mailto:" + data.email },
   ];
-
-  const textLines = [
-    `Service: ${data.quote_service}`,
-    `Property size: ${data.quote_size}`,
-    `Deliverables: ${data.quote_deliverables}`,
-    `Drone: ${data.quote_drone}`,
-    `Editing: ${data.quote_editing}`,
-    `Turnaround: ${data.quote_turnaround}`,
-    `Estimated total: ${data.quote_estimated_total}`,
-    "",
-    `Name: ${data.name}`,
-    `Email: ${data.email}`,
-    `Phone: ${data.phone}`,
-    `Postcode: ${data.postcode}`,
-    data.message ? `Message:\n${data.message}` : null,
-  ].filter(Boolean);
-
+  if (data.phone)
+    rows.push({
+      label: "Phone",
+      value: data.phone,
+      href: "tel:" + data.phone.replace(/[^+0-9]/g, ""),
+    });
   return {
-    subject: data.subject,
-    text: textLines.join("\n"),
-    html: renderEmailHtml({
-      title: "Quote request",
-      rows,
-      message: data.message,
-    }),
+    subject: "New enquiry — " + data.goal + " — " + data.name,
+    text: rows.map(({ label, value }) => label + ": " + value).join("\n"),
+    html: renderEmailHtml({ title: "New shoot enquiry", rows }),
     replyTo: data.email,
   };
 }
@@ -184,7 +146,10 @@ export async function POST(request: Request) {
   if (error) {
     console.error("Resend error:", error);
     return Response.json(
-      { success: false, message: "Failed to send your message. Please try again." },
+      {
+        success: false,
+        message: "Failed to send your message. Please try again.",
+      },
       { status: 500 },
     );
   }

@@ -143,7 +143,14 @@ h1 {
     500 min(7.8vw, 15svh, 130px)/1.08 "Oswald Variable", var(--sans);
   letter-spacing: -0.018em;
 }
-h1 span {
+.headline-line {
+  display: block;
+  white-space: nowrap;
+}
+.headline-line > span {
+  display: inline-block;
+}
+.headline-line:last-child > span:last-child {
   color: var(--yellow);
 }
 .pitch p {

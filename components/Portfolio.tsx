@@ -5,7 +5,8 @@ import Image from "next/image";
 import gallery from "@/data/home/gallery.json";
 import Hero from "./Hero";
 
-const picks = [
+const pinned = [14, 2, 19];
+const localPhotos = [
   [7, "Windmill at dusk"],
   [5, "Limestone cliffs above turquoise water"],
   [32, "Steam train crossing a bridge"],
@@ -13,12 +14,15 @@ const picks = [
   [10, "Paraglider over the fields"],
   [37, "A windmill in the morning mist"],
 ] as const;
+const galleryPhotos = gallery.map((src, i) => ({
+  src,
+  alt: "Aerial photograph " + (i + 1),
+}));
 const photos = [
-  ...picks.map(([id, alt]) => ({ src: "/work/" + id + ".webp", alt })),
-  ...gallery.flatMap((src, i) =>
-    picks.some(([id]) => id === i + 5)
-      ? []
-      : [{ src, alt: "Aerial photograph " + (i + 1) }],
+  ...pinned.map((number) => galleryPhotos[number - 1]),
+  ...localPhotos.map(([id, alt]) => ({ src: "/work/" + id + ".webp", alt })),
+  ...galleryPhotos.filter(
+    (_, i) => !pinned.includes(i + 1) && !localPhotos.some(([id]) => id === i + 5),
   ),
 ];
 export default function Portfolio() {
@@ -79,7 +83,7 @@ export default function Portfolio() {
         </div>
         <div className="photos">
           {photos
-            .slice(0, expanded ? photos.length : 3)
+            .slice(0, expanded ? photos.length : pinned.length)
             .map(({ src, alt }, i) => (
               <button
                 key={src}

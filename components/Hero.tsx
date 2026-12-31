@@ -3,6 +3,48 @@ import { useEffect, useRef } from "react";
 import { ArrowDown, ArrowUpRight, Play } from "lucide-react";
 import Image from "next/image";
 
+const headline = ["GET SEEN FROM", "A NEW ANGLE."];
+
+function rotorWash(section: HTMLElement) {
+  const mobile = matchMedia("(max-width: 800px)");
+  const letters = Array.from(section.querySelectorAll(".headline-line")).flatMap(
+    (line, row) =>
+      Array.from(line.querySelectorAll("span"), (letter) => {
+        const column = Number(letter.dataset.column) / (headline[0].length - 1);
+        return {
+          letter,
+          fromRight: 1 - column + row * 0.09,
+          fromAbove: row * 0.42 + Math.abs(column - 0.5) * 0.7,
+        };
+      }),
+  );
+  let gust = 0;
+  return {
+    reset() {
+      gust = 0;
+      for (const { letter } of letters) letter.style.transform = "";
+    },
+    update(t: number, dt: number, scroll: number, bank: number, speed: number) {
+      // Let the gust decay even if the visitor stops halfway through the bank.
+      const target = bank * Math.min(1, speed * 0.65);
+      gust += (target - gust) * (1 - Math.exp(-dt / (target > gust ? 65 : 210)));
+      const strength =
+        (0.009 * (1 - scroll) + 0.057 * gust) * Math.min(1, (1 - scroll) * 4);
+      const vertical = mobile.matches;
+      for (const { letter, fromRight, fromAbove } of letters) {
+        const distance = vertical ? fromAbove : fromRight;
+        const phase = t * 0.007 - distance * 8;
+        const amplitude = strength * Math.exp(-1.4 * distance);
+        const wave = amplitude * (Math.sin(phase) + 0.27 * Math.sin(phase * 1.7));
+        const push = amplitude * (0.65 + 0.45 * Math.cos(phase));
+        const x = vertical ? wave * 0.5 : -push;
+        const y = vertical ? push + wave * 0.5 : wave;
+        letter.style.transform = `translate(${x.toFixed(4)}em, ${y.toFixed(4)}em) rotate(${(wave * 36).toFixed(2)}deg)`;
+      }
+    },
+  };
+}
+
 // Frames rendered from the credited Mini 5 Pro, orbiting from the camera to the tail.
 // A fixed canvas keeps the camera centre stable across render resolutions.
 function flight(
@@ -44,6 +86,7 @@ function flight(
   canvas.addEventListener("webglcontextlost", fallback);
 
   const reduced = matchMedia("(prefers-reduced-motion: reduce)");
+  const wash = rotorWash(section);
   const frames: HTMLImageElement[] = [];
   let visible = false,
     frameId = 0,
@@ -90,11 +133,13 @@ function flight(
     const dt = Math.min(64, t - last);
     last = t;
     const response = 1 - Math.exp(-dt / 75);
+    const previous = scroll;
     scroll += (goal - scroll) * response;
     x += (dx - x) * response;
     y += (dy - y) * response;
     const s = scroll,
       bank = Math.sin(Math.PI * s);
+    wash.update(t, dt, s, bank, Math.abs(s - previous) * 1000 / Math.max(dt, 1));
     const tilt = bank * -15 + (1 - s) * (x * 3 + Math.sin(t * 0.0012) * 0.9);
     const scale = 1 - 0.98 * s ** 1.48;
     const left =
@@ -129,6 +174,7 @@ function flight(
   function sync() {
     cancelAnimationFrame(frameId);
     if (reduced.matches) {
+      wash.reset();
       aircraft.removeAttribute("style");
       delete aircraft.dataset.frame;
       shown = -1;
@@ -152,6 +198,7 @@ function flight(
   reduced.addEventListener("change", sync);
   return () => {
     disposed = true;
+    wash.reset();
     canvas.removeEventListener("webglcontextlost", fallback);
     model?.dispose();
     observer.disconnect();
@@ -188,9 +235,16 @@ export default function Hero({ play }: { play: () => void }) {
             <canvas className="live" ref={canvas} width={1280} height={800} />
           </div>
           <div className="pitch">
-            <h1>
-              GET SEEN FROM
-              <br />A NEW ANGLE<span>.</span>
+            <h1 aria-label={headline.join(" ")}>
+              {headline.map((line) => (
+                <span className="headline-line" key={line} aria-hidden="true">
+                  {Array.from(line, (char, index) =>
+                    char === " " ? " " : (
+                      <span key={index} data-column={index}>{char}</span>
+                    ),
+                  )}
+                </span>
+              ))}
             </h1>
             <p>
               Drone photography and film for businesses, places and people

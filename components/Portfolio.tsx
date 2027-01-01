@@ -25,13 +25,48 @@ const photos = [
     (_, i) => !pinned.includes(i + 1) && !localPhotos.some(([id]) => id === i + 5),
   ),
 ];
+// The first tile spans both columns on mobile. Desktop rows cap at 1500px.
+function previewSizes(index: number) {
+  return `(max-width: 800px) ${index === 0 ? "90vw" : "45vw"}, (max-width: 1667px) 30vw, 486px`;
+}
+
+function ViewerPhoto({ index }: { index: number }) {
+  const { src, alt } = photos[index];
+  const [loaded, setLoaded] = useState(false);
+  return (
+    <div className="viewer">
+      {!loaded && (
+        <Image
+          src={src}
+          alt=""
+          fill
+          sizes={previewSizes(index)}
+          loading="eager"
+        />
+      )}
+      <Image
+        src={src}
+        alt={alt}
+        unoptimized
+        width={0}
+        height={0}
+        loading="eager"
+        style={{ opacity: loaded ? 1 : 0 }}
+        onLoad={() => setLoaded(true)}
+      />
+    </div>
+  );
+}
+
 export default function Portfolio() {
   const video = useRef<HTMLVideoElement>(null),
     dialog = useRef<HTMLDialogElement>(null);
   const [expanded, expand] = useState(false),
-    [current, select] = useState(0);
+    [current, select] = useState<number | null>(null);
   function move(dir: number) {
-    select((i) => (i + dir + photos.length) % photos.length);
+    select((i) =>
+      i === null ? null : (i + dir + photos.length) % photos.length,
+    );
   }
   useEffect(() => {
     const film = video.current!;
@@ -92,7 +127,13 @@ export default function Portfolio() {
                   dialog.current?.showModal();
                 }}
               >
-                <Image src={src} alt={alt} unoptimized fill loading="lazy" />
+                <Image
+                  src={src}
+                  alt={alt}
+                  sizes={previewSizes(i)}
+                  fill
+                  loading="lazy"
+                />
                 <Maximize2 />
               </button>
             ))}
@@ -111,6 +152,7 @@ export default function Portfolio() {
         <dialog
           ref={dialog}
           aria-label="Photo viewer"
+          onClose={() => select(null)}
           onClick={(e) => {
             if (e.target instanceof Element && !e.target.closest("img, button")) {
               e.currentTarget.close();
@@ -127,20 +169,12 @@ export default function Portfolio() {
           >
             <X />
           </button>
-          <div className="viewer">
-            <Image
-              unoptimized
-              width={0}
-              height={0}
-              src={photos[current].src}
-              alt={photos[current].alt}
-            />
-          </div>
+          {current !== null && <ViewerPhoto key={current} index={current} />}
           <div className="controls">
             <button aria-label="Previous" onClick={() => move(-1)}>
               <ArrowLeft />
             </button>
-            {current + 1} / {photos.length}
+            {current !== null && `${current + 1} / ${photos.length}`}
             <button aria-label="Next" onClick={() => move(1)}>
               <ArrowRight />
             </button>

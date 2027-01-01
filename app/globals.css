@@ -419,6 +419,7 @@ dialog > button {
   margin-left: auto;
 }
 .viewer {
+  position: relative;
   display: flex;
   align-items: center;
   justify-content: center;
@@ -430,6 +431,10 @@ dialog > button {
   height: auto;
   max-width: 100%;
   max-height: 100%;
+  object-fit: contain;
+}
+.viewer img[alt=""] {
+  pointer-events: none;
 }
 .controls {
   justify-content: center;

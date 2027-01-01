@@ -247,14 +247,19 @@ export default function Enquiry({
           {step === 3 && (
             <>
               <label>
-                Shoot date or timeframe
+                Preferred shoot date or timeframe
                 <input
+                  aria-describedby="timing-help"
                   maxLength={120}
                   value={draft.timing}
                   placeholder="e.g. Early September"
                   onChange={(e) => change({ timing: e.target.value })}
                 />
               </label>
+              <p id="timing-help">
+                Sending an enquiry doesn’t reserve a date. I’ll check my diary
+                and let you know if I’m available or suggest another time.
+              </p>
               <button
                 type="button"
                 className="link"

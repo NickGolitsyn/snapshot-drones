@@ -7,9 +7,9 @@ import Navbar from "@/components/Navbar";
 import Footer from "@/components/Footer";
 
 export const metadata: Metadata = {
-  title: "Snapshot Drone Services | Norfolk & East Anglia",
+  title: "Snapshot Drone Services | Bungay & East Anglia",
   description:
-    "Aerial photography, property films, roof inspections and event coverage by Constantin Meade in Norfolk and East Anglia.",
+    "Aerial photography, property films, roof inspections and event coverage by Constantin Meade around Bungay and across East Anglia.",
   manifest: "/site.webmanifest",
   icons: { icon: "/favicon.svg", apple: "/apple-touch-icon.png" },
 };

@@ -248,7 +248,10 @@ export default function Hero({ play }: { play: () => void }) {
             </h1>
             <p>
               Drone photography and film for businesses, places and people
-              across Norfolk and East Anglia.
+              around Bungay and across East Anglia.
+              <span className="hero-price">
+                Drone services from <strong>£150</strong>
+              </span>
             </p>
             <div className="hero-actions">
               <a href="#quote" className="cta">

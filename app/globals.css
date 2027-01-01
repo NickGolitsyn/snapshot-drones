@@ -161,6 +161,10 @@ h1 {
   font-weight: 500;
   letter-spacing: -0.018em;
 }
+.hero-price {
+  display: block;
+  margin-top: 0.5em;
+}
 .hero-actions {
   gap: 28px;
 }

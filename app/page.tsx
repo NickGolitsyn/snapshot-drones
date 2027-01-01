@@ -91,9 +91,9 @@ export default function Page() {
           <h2>Meet Constantin</h2>
           <p>
             I’m Constantin Meade, the pilot behind Snapshot. I photograph and
-            film homes, businesses, landscapes and events across Norfolk and
-            East Anglia. For larger productions, I can travel further afield
-            by arrangement.
+            film homes, businesses, landscapes and events around Bungay and
+            across East Anglia. For larger productions, I can travel further
+            afield by arrangement.
           </p>
           <p>
             When you get in touch, you’ll speak directly with me. Tell me what

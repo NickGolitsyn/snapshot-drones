@@ -9,6 +9,7 @@ import {
 } from "react";
 import { ArrowRight, ArrowLeft, Check, Plus } from "lucide-react";
 import {
+  budgets,
   contactDetails,
   methods,
   formats,
@@ -25,11 +26,16 @@ const prompts = [
   "Where is the shoot?",
   "What would you like to receive?",
   "When do you need it?",
+  "What’s your estimated budget?",
   "Tell me about your project",
   "How can I reach you?",
   "Review your enquiry",
   "Thanks for getting in touch.",
 ];
+const contactStep = 6;
+const reviewStep = contactStep + 1;
+const successStep = reviewStep + 1;
+
 type Draft = Omit<EnquiryData, "goal" | "format"> &
   Partial<Pick<EnquiryData, "goal" | "format">>;
 const initial: Draft = {
@@ -110,16 +116,18 @@ export default function Enquiry({
     if (step === 0 && !draft.goal)
       return warn("Choose a goal or select “I’m not sure yet”.");
     if (step === 2 && !draft.format) return warn("Choose an option.");
+    if (step === 4 && !draft.budget)
+      return warn("Choose a budget or select “I’m not sure yet”.");
     const result =
       step === 1
         ? locationSchema.safeParse(draft.location)
         : step === 3
           ? timingSchema.safeParse(draft.timing)
-          : step === 5
+          : step === contactStep
             ? contactDetails.safeParse(draft)
             : null;
     if (result && !result.success) return warn(result.error.issues[0].message);
-    if (step < 6) return navigate(step + 1);
+    if (step < reviewStep) return navigate(step + 1);
     busy(true);
     warn("");
     try {
@@ -130,7 +138,7 @@ export default function Enquiry({
       });
       if (!response.ok || !(await response.json()).success) throw new Error();
       set(initial);
-      navigate(7);
+      navigate(successStep);
     } catch {
       warn(
         "Your enquiry couldn’t be sent. Your answers are still here. Please try again or contact me directly below.",
@@ -159,8 +167,8 @@ export default function Enquiry({
           ) : null,
         )}
         {!rows.length && <p>Your choices will appear here.</p>}
-        {step === 6 && (
-          <button type="button" disabled={sending} onClick={() => navigate(5)}>
+        {step === reviewStep && (
+          <button type="button" disabled={sending} onClick={() => navigate(contactStep)}>
             <small>Contact · {draft.method}</small>
             {draft.name}
             <br />
@@ -178,14 +186,18 @@ export default function Enquiry({
       <div className="section-head">
         <h2>Build your shoot</h2>
       </div>
-      <form noValidate onSubmit={submit} className={"builder stage" + step}>
+      <form
+        noValidate
+        onSubmit={submit}
+        className={step === reviewStep ? "builder review" : "builder"}
+      >
         <div className="question">
-          {step < 5 && (
+          {step < contactStep && (
             <div className="progress">
-              0{step + 1} / 05{" "}
+              0{step + 1} / 0{contactStep}{" "}
               <progress
                 aria-label="Question progress"
-                max={5}
+                max={contactStep}
                 value={step + 1}
               />
             </div>
@@ -270,6 +282,14 @@ export default function Enquiry({
             </>
           )}
           {step === 4 && (
+            <Choices
+              label={prompts[4]}
+              items={budgets}
+              value={draft.budget}
+              onChoose={(budget) => change({ budget })}
+            />
+          )}
+          {step === 5 && (
             <label>
               Project notes (optional)
               <textarea
@@ -281,7 +301,7 @@ export default function Enquiry({
               />
             </label>
           )}
-          {step === 5 && (
+          {step === contactStep && (
             <>
               <label>
                 Name
@@ -332,13 +352,13 @@ export default function Enquiry({
             value={draft.website}
             onChange={(e) => change({ website: e.target.value })}
           />
-          {step === 6 && (
+          {step === reviewStep && (
             <p>
               I’ll review your plans and get back to you by{" "}
               {draft.method.toLowerCase()} with a quote or to arrange a chat.
             </p>
           )}
-          {step === 7 && (
+          {step === successStep && (
             <>
               <p>
                 Your enquiry has been sent. I’ll be in touch personally to
@@ -354,7 +374,7 @@ export default function Enquiry({
             </>
           )}
         </div>
-        {step < 7 && (
+        {step < successStep && (
           <>
             <div className="actions">
               {error && <p role="alert">{error}</p>}
@@ -370,16 +390,16 @@ export default function Enquiry({
               <button className="cta" disabled={sending} type="submit">
                 {sending
                   ? "Sending…"
-                  : step === 6
+                  : step === reviewStep
                     ? "Send enquiry"
-                    : step === 5
+                    : step === contactStep
                       ? "Review enquiry"
                       : "Continue"}
-                {step === 6 ? <Check /> : <ArrowRight />}
+                {step === reviewStep ? <Check /> : <ArrowRight />}
               </button>
             </div>
             <aside>{summary()}</aside>
-            {step < 6 && (
+            {step < reviewStep && (
               <details key={step} className="mobile-summary">
                 <summary>
                   Your shoot <Plus />

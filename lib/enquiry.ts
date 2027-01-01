@@ -16,6 +16,13 @@ export const formats = [
   "Both photos and video",
   "Help me decide",
 ] as const;
+export const budgets = [
+  "£150–£299",
+  "£300–£499",
+  "£500–£999",
+  "£1,000+",
+  "I’m not sure yet",
+] as const;
 export const methods = ["Email", "Phone call", "WhatsApp"] as const;
 const phone = z
   .string()
@@ -56,6 +63,7 @@ export const enquiryFields = {
   location: locationSchema,
   format: z.enum(formats),
   timing: timingSchema,
+  budget: z.enum(budgets).optional(),
   message: z.string().trim().max(3000),
   ...contactFields,
 };
@@ -84,7 +92,8 @@ export function projectRows(data: Partial<EnquiryData>) {
     { step: 1, label: "Location", value: data.location },
     { step: 2, label: "Deliverables", value: data.format },
     { step: 3, label: "Timing", value: data.timing },
-    { step: 4, label: "Notes", value: data.message },
+    { step: 4, label: "Budget", value: data.budget },
+    { step: 5, label: "Notes", value: data.message },
   ]
     .map((row) => ({ ...row, value: row.value?.trim() || "" }))
     .filter((row) => row.value);

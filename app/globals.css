@@ -833,7 +833,7 @@ aside {
   aside {
     display: none;
   }
-  .stage6 aside,
+  .builder.review aside,
   .mobile-summary {
     display: block;
     position: static;
@@ -845,12 +845,12 @@ aside {
   .mobile-summary h4 {
     display: none;
   }
-  .stage6 {
+  .builder.review {
     display: flex;
     flex-direction: column;
     align-items: stretch;
   }
-  .stage6 .actions {
+  .builder.review .actions {
     order: 1;
   }
   .question fieldset .choice {
